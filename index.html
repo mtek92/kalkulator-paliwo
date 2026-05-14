@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3b3b66">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Zwrot za paliwo">
+<meta name="apple-mobile-web-app-title" content="Zwrot za paliwo">
+<title>Kalkulator zwrotu za paliwo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f4f4f8;
+    color: #1c1c28;
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 4px 0 16px;
+    color: #3b3b66;
+    font-weight: 600;
+  }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .label {
+    display: block;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .input-big {
+    width: 100%;
+    font-size: 32px;
+    font-weight: 600;
+    padding: 12px;
+    border: 2px solid #d8d8e0;
+    border-radius: 10px;
+    text-align: right;
+    background: #fafafe;
+    color: #1c1c28;
+    -moz-appearance: textfield;
+  }
+  .input-big:focus {
+    outline: none;
+    border-color: #3b3b66;
+    background: #fff;
+  }
+  .input-big::-webkit-outer-spin-button,
+  .input-big::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .suffix-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .suffix-row .input-big { flex: 1; }
+  .suffix-row .currency {
+    font-size: 20px;
+    font-weight: 600;
+    color: #555;
+  }
+  .settings-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    padding: 4px 0;
+    user-select: none;
+  }
+  .settings-toggle h2 {
+    font-size: 14px;
+    margin: 0;
+    color: #3b3b66;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .chevron {
+    font-size: 18px;
+    color: #888;
+    transition: transform 0.2s;
+  }
+  .chevron.open { transform: rotate(180deg); }
+  .settings-body {
+    display: none;
+    padding-top: 12px;
+  }
+  .settings-body.open { display: block; }
+  .row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .row .field { flex: 1; }
+  .field label {
+    font-size: 12px;
+    color: #555;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .input-small {
+    width: 100%;
+    font-size: 16px;
+    padding: 8px 10px;
+    border: 1px solid #d8d8e0;
+    border-radius: 8px;
+    text-align: right;
+    background: #fafafe;
+  }
+  .input-small:focus {
+    outline: none;
+    border-color: #3b3b66;
+    background: #fff;
+  }
+  .input-with-suffix {
+    position: relative;
+  }
+  .input-with-suffix .input-small { padding-right: 28px; }
+  .input-with-suffix::after {
+    content: '%';
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #888;
+    font-size: 14px;
+  }
+  .vat-presets {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .preset-btn {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #d8d8e0;
+    border-radius: 8px;
+    background: #fafafe;
+    font-size: 14px;
+    cursor: pointer;
+    color: #3b3b66;
+    font-weight: 500;
+  }
+  .preset-btn.active {
+    background: #3b3b66;
+    color: #fff;
+    border-color: #3b3b66;
+  }
+  .save-btn {
+    width: 100%;
+    padding: 12px;
+    background: #fafafe;
+    border: 1px solid #d8d8e0;
+    border-radius: 8px;
+    color: #3b3b66;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .save-btn:active { background: #ececf4; }
+  .results .result-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f4;
+    font-size: 14px;
+  }
+  .results .result-row:last-child { border-bottom: none; }
+  .results .result-row .name { color: #555; }
+  .results .result-row .value { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .highlight {
+    background: linear-gradient(135deg, #3b3b66 0%, #5a5a8c 100%);
+    color: #fff;
+    padding: 18px;
+    border-radius: 12px;
+    margin-top: 12px;
+    text-align: center;
+  }
+  .highlight .name {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.85;
+    margin-bottom: 6px;
+  }
+  .highlight .value {
+    font-size: 34px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .saved-toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(120px);
+    background: #1c1c28;
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 24px;
+    font-size: 14px;
+    transition: transform 0.3s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .saved-toast.show { transform: translateX(-50%) translateY(0); }
+  .footer-note {
+    text-align: center;
+    font-size: 11px;
+    color: #999;
+    margin-top: 16px;
+    padding: 0 8px;
+  }
+  .install-banner {
+    display: none;
+    background: #3b3b66;
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .install-banner.show { display: flex; }
+  .install-banner button {
+    background: #fff;
+    color: #3b3b66;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .install-banner .close-x {
+    background: transparent;
+    color: #fff;
+    font-size: 18px;
+    padding: 4px 8px;
+    opacity: 0.7;
+  }
+  @media (min-width: 600px) {
+    .app { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Kalkulator zwrotu za paliwo</h1>
+
+  <div class="install-banner" id="installBanner">
+    <span>Zainstaluj jako aplikacje</span>
+    <div>
+      <button id="installBtn" type="button">Zainstaluj</button>
+      <button class="close-x" id="installClose" type="button">x</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="label" for="brutto">Kwota brutto z paragonu</label>
+    <div class="suffix-row">
+      <input type="number" id="brutto" class="input-big" inputmode="decimal" step="0.01" placeholder="0.00" autocomplete="off">
+      <span class="currency">zl</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="settings-toggle" id="settingsToggle">
+      <h2>Stawki</h2>
+      <span class="chevron" id="chevron">v</span>
+    </div>
+    <div class="settings-body" id="settingsBody">
+      <label class="label">Stawka VAT</label>
+      <div class="vat-presets">
+        <button class="preset-btn" data-vat="8" type="button">8%</button>
+        <button class="preset-btn" data-vat="23" type="button">23%</button>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="vat">VAT</label>
+          <div class="input-with-suffix">
+            <input type="number" id="vat" class="input-small" step="0.01" inputmode="decimal">
+          </div>
+        </div>
+        <div class="field">
+          <label for="podatek">Podatek</label>
+          <div class="input-with-suffix">
+            <input type="number" id="podatek" class="input-small" step="0.01" inputmode="decimal">
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="vatOdl">Odliczenie VAT</label>
+          <div class="input-with-suffix">
+            <input type="number" id="vatOdl" class="input-small" step="1" inputmode="decimal">
+          </div>
+        </div>
+        <div class="field">
+          <label for="kosztUz">Koszt uzyskania</label>
+          <div class="input-with-suffix">
+            <input type="number" id="kosztUz" class="input-small" step="1" inputmode="decimal">
+          </div>
+        </div>
+      </div>
+      <button class="save-btn" id="saveBtn" type="button">Zapisz jako domyslne</button>
+    </div>
+  </div>
+
+  <div class="card results">
+    <div class="result-row">
+      <span class="name">Netto</span>
+      <span class="value" id="rNetto">0.00 zl</span>
+    </div>
+    <div class="result-row">
+      <span class="name" id="rVatLabel">VAT do odliczenia (50%)</span>
+      <span class="value" id="rVat">0.00 zl</span>
+    </div>
+    <div class="result-row">
+      <span class="name" id="rPodLabel">Oszczednosc podatkowa</span>
+      <span class="value" id="rPod">0.00 zl</span>
+    </div>
+    <div class="result-row">
+      <span class="name">Kwota do zaplaty</span>
+      <span class="value" id="rZap">0.00 zl</span>
+    </div>
+  </div>
+
+  <div class="highlight">
+    <div class="name">Kwota do zwrotu za paliwo</div>
+    <div class="value" id="rZwrot">0.00 zl</div>
+  </div>
+
+  <div class="footer-note">netto = brutto / (1 + VAT). VAT do odliczenia = netto * VAT * %odl. Oszczednosc = (netto + nieodliczone VAT) * %koszt * podatek.</div>
+</div>
+
+<div class="saved-toast" id="toast">Zapisano jako domyslne</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var DEFAULTS = {
+    vat: 8,
+    podatek: 19,
+    vatOdl: 50,
+    kosztUz: 75
+  };
+
+  var els = {
+    brutto: document.getElementById('brutto'),
+    vat: document.getElementById('vat'),
+    podatek: document.getElementById('podatek'),
+    vatOdl: document.getElementById('vatOdl'),
+    kosztUz: document.getElementById('kosztUz'),
+    rNetto: document.getElementById('rNetto'),
+    rVat: document.getElementById('rVat'),
+    rVatLabel: document.getElementById('rVatLabel'),
+    rPod: document.getElementById('rPod'),
+    rPodLabel: document.getElementById('rPodLabel'),
+    rZap: document.getElementById('rZap'),
+    rZwrot: document.getElementById('rZwrot'),
+    settingsToggle: document.getElementById('settingsToggle'),
+    settingsBody: document.getElementById('settingsBody'),
+    chevron: document.getElementById('chevron'),
+    saveBtn: document.getElementById('saveBtn'),
+    toast: document.getElementById('toast'),
+    installBanner: document.getElementById('installBanner'),
+    installBtn: document.getElementById('installBtn'),
+    installClose: document.getElementById('installClose')
+  };
+
+  function loadDefaults() {
+    try {
+      var saved = JSON.parse(localStorage.getItem('paliwo_defaults') || '{}');
+      return {
+        vat: saved.vat != null ? saved.vat : DEFAULTS.vat,
+        podatek: saved.podatek != null ? saved.podatek : DEFAULTS.podatek,
+        vatOdl: saved.vatOdl != null ? saved.vatOdl : DEFAULTS.vatOdl,
+        kosztUz: saved.kosztUz != null ? saved.kosztUz : DEFAULTS.kosztUz
+      };
+    } catch(e) {
+      return Object.assign({}, DEFAULTS);
+    }
+  }
+
+  function saveDefaults() {
+    var data = {
+      vat: parseFloat(els.vat.value) || DEFAULTS.vat,
+      podatek: parseFloat(els.podatek.value) || DEFAULTS.podatek,
+      vatOdl: parseFloat(els.vatOdl.value) || DEFAULTS.vatOdl,
+      kosztUz: parseFloat(els.kosztUz.value) || DEFAULTS.kosztUz
+    };
+    try {
+      localStorage.setItem('paliwo_defaults', JSON.stringify(data));
+      showToast('Zapisano jako domyslne');
+    } catch(e) {
+      showToast('Nie udalo sie zapisac');
+    }
+  }
+
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function() {
+      els.toast.classList.remove('show');
+    }, 1800);
+  }
+
+  function fmt(n) {
+    if (!isFinite(n)) return '0.00 zl';
+    return n.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zl';
+  }
+
+  function calc() {
+    var brutto = parseFloat(els.brutto.value) || 0;
+    var vatPct = (parseFloat(els.vat.value) || 0) / 100;
+    var podPct = (parseFloat(els.podatek.value) || 0) / 100;
+    var odlPct = (parseFloat(els.vatOdl.value) || 0) / 100;
+    var kosztPct = (parseFloat(els.kosztUz.value) || 0) / 100;
+
+    var netto = brutto / (1 + vatPct);
+    var vatOdliczony = netto * vatPct * odlPct;
+    var vatNieodliczony = netto * vatPct * (1 - odlPct);
+    var kosztBaza = netto + vatNieodliczony;
+    var oszczPod = kosztBaza * kosztPct * podPct;
+    var doZaplaty = brutto - vatOdliczony - oszczPod;
+    var doZwrotu = vatOdliczony + oszczPod;
+
+    els.rNetto.textContent = fmt(netto);
+    els.rVatLabel.textContent = 'VAT do odliczenia (' + (odlPct * 100).toFixed(0) + '%)';
+    els.rVat.textContent = fmt(vatOdliczony);
+    els.rPodLabel.textContent = 'Oszczednosc podatkowa (' + (kosztPct * 100).toFixed(0) + '% kosztu)';
+    els.rPod.textContent = fmt(oszczPod);
+    els.rZap.textContent = fmt(doZaplaty);
+    els.rZwrot.textContent = fmt(doZwrotu);
+
+    updatePresetButtons();
+  }
+
+  function updatePresetButtons() {
+    var v = parseFloat(els.vat.value);
+    document.querySelectorAll('.preset-btn').forEach(function(btn) {
+      var bv = parseFloat(btn.dataset.vat);
+      btn.classList.toggle('active', Math.abs(v - bv) < 0.001);
+    });
+  }
+
+  function init() {
+    var d = loadDefaults();
+    els.vat.value = d.vat;
+    els.podatek.value = d.podatek;
+    els.vatOdl.value = d.vatOdl;
+    els.kosztUz.value = d.kosztUz;
+
+    [els.brutto, els.vat, els.podatek, els.vatOdl, els.kosztUz].forEach(function(el) {
+      el.addEventListener('input', calc);
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        els.vat.value = btn.dataset.vat;
+        calc();
+      });
+    });
+
+    els.settingsToggle.addEventListener('click', function() {
+      els.settingsBody.classList.toggle('open');
+      els.chevron.classList.toggle('open');
+    });
+
+    els.saveBtn.addEventListener('click', saveDefaults);
+
+    els.brutto.focus();
+    calc();
+  }
+
+  // PWA install prompt
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!localStorage.getItem('install_dismissed')) {
+      els.installBanner.classList.add('show');
+    }
+  });
+  els.installBtn.addEventListener('click', function() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function(choice) {
+      deferredPrompt = null;
+      els.installBanner.classList.remove('show');
+    });
+  });
+  els.installClose.addEventListener('click', function() {
+    els.installBanner.classList.remove('show');
+    localStorage.setItem('install_dismissed', '1');
+  });
+  window.addEventListener('appinstalled', function() {
+    els.installBanner.classList.remove('show');
+  });
+
+  // Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('sw.js').catch(function(err) {
+        console.log('SW registration failed:', err);
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
